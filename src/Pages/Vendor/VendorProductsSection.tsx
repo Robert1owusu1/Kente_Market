@@ -217,7 +217,7 @@ const VendorProductsSection = ({ vendorStatus }: { vendorStatus?: string }) => {
       stock,
       threadTypes: parsedThreads,
       dominantThread: form.dominantThread.trim() || null,
-      // Wholesale (persisted on edit; see createVendorProduct note).
+      // Wholesale / pre-order / group-buy (saved on create and on edit).
       wholesaleEnabled: form.wholesaleEnabled,
       wholesalePrice: form.wholesalePrice ? parseFloat(form.wholesalePrice) : null,
       wholesaleMinQty: form.wholesaleMinQty ? parseInt(form.wholesaleMinQty, 10) : null,
@@ -437,8 +437,7 @@ const VendorProductsSection = ({ vendorStatus }: { vendorStatus?: string }) => {
                   )}
                 </div>
 
-                {editingProduct && (
-                  <div className="border-t border-gray-200 dark:border-gray-700 pt-4">
+                <div className="border-t border-gray-200 dark:border-gray-700 pt-4">
                     <label className="flex items-center gap-2 text-sm font-medium text-gray-800 dark:text-gray-200">
                       <input type="checkbox" name="wholesaleEnabled" checked={form.wholesaleEnabled} onChange={handleChange} className="w-4 h-4" />
                       Offer this product for wholesale (bulk quotes)
@@ -477,7 +476,6 @@ const VendorProductsSection = ({ vendorStatus }: { vendorStatus?: string }) => {
                       </div>
                     </div>
                   </div>
-                )}
 
                 <div className="flex justify-end gap-3 pt-4">
                   <button type="button" onClick={resetForm} className="px-6 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">

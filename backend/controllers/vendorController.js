@@ -429,6 +429,29 @@ export const getVendorInventory = async (req, res) => {
   }
 };
 
+// Wholesale / pre-order / group-buy options. Shared by create and update so the
+// two paths normalise them identically. Returns SET fragments + values for
+// whichever of the keys the body actually carries.
+const LAUNCH_OPTION_KEYS = [
+  'wholesaleEnabled', 'wholesaleMinQty',
+  'isPreorder', 'preorderAvailableOn',
+  'groupBuyTarget', 'groupBuyDeadline',
+];
+const launchOptionValue = (key, raw) => {
+  if (key === 'wholesaleEnabled' || key === 'isPreorder') return raw ? 1 : 0;
+  if (key === 'wholesaleMinQty' || key === 'groupBuyTarget') return raw !== '' && raw != null ? toNonNegativeInt(raw) : null;
+  return raw ? String(raw).slice(0, 10) : null; // preorderAvailableOn / groupBuyDeadline (YYYY-MM-DD)
+};
+// Group-buy: once a target + deadline are set, start the campaign as 'pending'
+// (the deadline sweep resolves it). Clearing the target ends the campaign.
+const syncGroupBuyStatus = (productId) => pool.execute(
+  `UPDATE product SET groupBuyStatus = CASE
+     WHEN groupBuyTarget > 0 AND groupBuyDeadline IS NOT NULL AND groupBuyStatus IS NULL THEN 'pending'
+     WHEN (groupBuyTarget IS NULL OR groupBuyTarget = 0 OR groupBuyDeadline IS NULL) AND groupBuyStatus = 'pending' THEN NULL
+     ELSE groupBuyStatus END
+   WHERE id = ?`, [productId]
+);
+
 // @desc    Create a product which the vendor owns
 // @route   POST /api/vendors/products
 // @access  Private (approved vendor or admin)
@@ -535,6 +558,17 @@ export const createVendorProduct = async (req, res) => {
         advanceRatio !== undefined && advanceRatio !== '' ? parseFloat(advanceRatio) : null,
       ]
     );
+    // Wholesale / pre-order / group-buy options (kept out of the INSERT's
+    // fixed column list; applied with the same normalisation as edits).
+    const launchKeys = LAUNCH_OPTION_KEYS.filter((k) => req.body[k] !== undefined);
+    if (launchKeys.length) {
+      await pool.execute(
+        `UPDATE product SET ${launchKeys.map((k) => `${k} = ?`).join(', ')} WHERE id = ?`,
+        [...launchKeys.map((k) => launchOptionValue(k, req.body[k])), result.insertId]
+      );
+      await syncGroupBuyStatus(result.insertId);
+    }
+
     const [product] = await pool.execute(`SELECT * FROM product WHERE id = ?`, [result.insertId]);
     res.status(201).json({
       message: isAdmin ? 'Product created' : 'Product submitted for review',
@@ -589,18 +623,12 @@ export const updateVendorProduct = async (req, res) => {
         if (['colors', 'sizes', 'occasions', 'gallery', 'threadTypes'].includes(key)) {
           sets.push(`${key} = ?`);
           values.push(req.body[key] ? JSON.stringify(req.body[key]) : null);
-        } else if (['isCustomizable', 'madeToOrder', 'isRentable', 'wholesaleEnabled', 'isPreorder'].includes(key)) {
+        } else if (LAUNCH_OPTION_KEYS.includes(key)) {
+          sets.push(`${key} = ?`);
+          values.push(launchOptionValue(key, req.body[key]));
+        } else if (['isCustomizable', 'madeToOrder', 'isRentable'].includes(key)) {
           sets.push(`${key} = ?`);
           values.push(req.body[key] ? 1 : 0);
-        } else if (key === 'wholesaleMinQty') {
-          sets.push(`${key} = ?`);
-          values.push(req.body[key] !== '' && req.body[key] != null ? toNonNegativeInt(req.body[key]) : null);
-        } else if (key === 'preorderAvailableOn' || key === 'groupBuyDeadline') {
-          sets.push(`${key} = ?`);
-          values.push(req.body[key] ? String(req.body[key]).slice(0, 10) : null);
-        } else if (key === 'groupBuyTarget') {
-          sets.push(`${key} = ?`);
-          values.push(req.body[key] !== '' && req.body[key] != null ? toNonNegativeInt(req.body[key]) : null);
         } else if (['price', 'originalPrice', 'yards', 'weight', 'wholesalePrice', 'retailPrice', 'rentPricePerDay'].includes(key)) {
           sets.push(`${key} = ?`);
           values.push(req.body[key] !== '' && req.body[key] != null ? parseFloat(req.body[key]) : null);
@@ -617,15 +645,7 @@ export const updateVendorProduct = async (req, res) => {
     values.push(productId);
     await pool.execute(`UPDATE product SET ${sets.join(', ')} WHERE id = ?`, values);
 
-    // Group-buy: once a target + deadline are set, start the campaign as 'pending'
-    // (the deadline sweep resolves it). Clearing the target ends the campaign.
-    await pool.execute(
-      `UPDATE product SET groupBuyStatus = CASE
-         WHEN groupBuyTarget > 0 AND groupBuyDeadline IS NOT NULL AND groupBuyStatus IS NULL THEN 'pending'
-         WHEN (groupBuyTarget IS NULL OR groupBuyTarget = 0 OR groupBuyDeadline IS NULL) AND groupBuyStatus = 'pending' THEN NULL
-         ELSE groupBuyStatus END
-       WHERE id = ?`, [productId]
-    );
+    await syncGroupBuyStatus(productId);
 
     const [[updated]] = await pool.execute(`SELECT * FROM product WHERE id = ?`, [productId]);
 
