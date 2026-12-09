@@ -4,18 +4,24 @@
 import { Link } from 'react-router-dom';
 import { FaSpinner, FaLandmark, FaEye, FaHeart } from 'react-icons/fa';
 import { useGetMuseumPiecesQuery } from '../../slices/marketplaceApiSlice';
+import { useGetMuseumExhibitsQuery } from '../../slices/museumApiSlice';
 import { resolveImageUrl } from '../../utils/imageUrl';
 import Seo from '../../components/Seo/Seo';
+import { OG_COVER } from '../../config/site';
 
 const KenteMuseum = () => {
-  const { data: pieces = [], isLoading, isError } = useGetMuseumPiecesQuery();
+  const { data: pieces = [], isLoading: piecesLoading, isError: piecesError } = useGetMuseumPiecesQuery();
+  const { data: exhibits = [], isLoading: exhibitsLoading, isError: exhibitsError } = useGetMuseumExhibitsQuery();
+  const isLoading = piecesLoading || exhibitsLoading;
+  // The page still works if one of the two sources fails.
+  const isError = piecesError && exhibitsError;
 
   return (
     <>
       <Seo
         title="The Kente Museum - Kente Patterns, Meanings & Heritage | Bonwire Kente"
         description="Explore the Kente Museum — the patterns, names and cultural meanings behind authentic Ghanaian Kente designs, woven by approved artisans."
-        image="https://kente-market.vercel.app/og-cover.png"
+        image={OG_COVER}
       />
     <div className="min-h-[60vh] bg-gray-50 dark:bg-gray-900 py-12">
       <div className="container mx-auto px-4">
@@ -42,7 +48,39 @@ const KenteMuseum = () => {
           </div>
         )}
 
-        {!isLoading && !isError && pieces.length === 0 && (
+        {exhibits.length > 0 && (
+          <section aria-labelledby="exhibits-heading" className="mb-14">
+            <h2 id="exhibits-heading" className="text-2xl font-bold text-gray-900 dark:text-white mb-6">Patterns and their stories</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {exhibits.map((e) => (
+                <Link
+                  key={e.id}
+                  to={`/museum/${e.slug}`}
+                  className="group bg-white dark:bg-gray-800 rounded-xl shadow-md hover:shadow-lg transition-all overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+                >
+                  <div className="h-48 bg-gradient-to-br from-amber-400 via-amber-600 to-orange-600 flex items-center justify-center">
+                    {e.image ? (
+                      <img src={resolveImageUrl(e.image)} alt={e.title} loading="lazy" className="w-full h-full object-cover" />
+                    ) : (
+                      <FaLandmark className="text-5xl text-white/70" aria-hidden="true" />
+                    )}
+                  </div>
+                  <div className="p-5">
+                    <h3 className="font-bold text-gray-900 dark:text-white group-hover:text-amber-700 dark:group-hover:text-amber-400">{e.title}</h3>
+                    {e.meaning && <p className="text-sm text-gray-600 dark:text-gray-400 italic mt-1">“{e.meaning}”</p>}
+                    {e.history && <p className="text-sm text-gray-500 dark:text-gray-400 line-clamp-3 mt-3">{e.history}</p>}
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {pieces.length > 0 && exhibits.length > 0 && (
+          <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">From our artisans</h2>
+        )}
+
+        {!isLoading && !isError && pieces.length === 0 && exhibits.length === 0 && (
           <div className="max-w-lg mx-auto bg-white dark:bg-gray-800 rounded-xl shadow-md p-10 text-center text-gray-600 dark:text-gray-400">
             <p>The museum collection is being curated. Check back soon.</p>
           </div>

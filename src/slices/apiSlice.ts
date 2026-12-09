@@ -96,6 +96,9 @@ export const apiSlice = createApi({
     'HubParcels',
     'Payout',
     'Referral',
+    'Museum',
+    'TryOnGallery',
+    'Marketing',
   ],
   endpoints: () => ({}),
 });

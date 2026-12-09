@@ -134,6 +134,12 @@ export default function CheckoutPage() {
   const [intlAddress, setIntlAddress] = useState<InternationalAddress>(() => emptyInternationalAddress());
   const destinationCode = normalizeDestinationCode(intlAddress.countryCode) ?? 'GH';
   const isInternational = deliveryMethod === 'home' && destinationCode !== 'GH';
+  // Ghana orders start on Mobile Money (how most customers pay); an order that
+  // becomes international is moved off it, since MoMo is Ghana-only.
+  useEffect(() => {
+    if (isInternational && paymentMethod === 'momo') setPaymentMethod('card');
+    else if (!isInternational && !paymentMethod) setPaymentMethod('momo');
+  }, [isInternational, paymentMethod]);
   const [shippingEligibility, setShippingEligibility] = useState<{ supported: boolean; message?: string; mock?: boolean; chargeableShippingGHS?: number | null } | null>(null);
   // Payment-amount freeze: the first finite payable total is captured and
   // any silent change afterwards blocks payment instead of charging anew.
@@ -1433,7 +1439,8 @@ export default function CheckoutPage() {
           </div>
         )}
 
-        <div className="space-y-4">
+        {/* Mobile Money is how most Ghanaians pay: shown first (and preselected) for Ghana orders. */}
+        <div className="flex flex-col gap-4">
           <div
             onClick={() => setPaymentMethod('card')}
             className={`p-4 border-2 rounded-xl cursor-pointer transition-all hover:scale-[1.02] ${
@@ -1455,6 +1462,7 @@ export default function CheckoutPage() {
             </div>
           </div>
 
+          <div className={`flex flex-col gap-4 ${isInternational ? '' : 'order-first'}`}>
           <div
             onClick={() => setPaymentMethod('momo')}
             className={`p-4 border-2 rounded-xl cursor-pointer transition-all hover:scale-[1.02] ${
@@ -1471,8 +1479,13 @@ export default function CheckoutPage() {
                 />
                 <FaMobileAlt className="text-green-500 mr-3 text-lg" />
                 <span className="font-medium">Mobile Money</span>
+                {!isInternational && (
+                  <span className="ml-2 text-xs font-semibold px-2 py-0.5 rounded-full bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300">
+                    Most popular in Ghana
+                  </span>
+                )}
               </div>
-              <span className="text-sm text-gray-500">MTN, Vodafone, AirtelTigo</span>
+              <span className="text-sm text-gray-500">MTN, Telecel, AirtelTigo</span>
             </div>
           </div>
 
@@ -1515,6 +1528,7 @@ export default function CheckoutPage() {
               )}
             </div>
           )}
+          </div>
         </div>
       </div>
 

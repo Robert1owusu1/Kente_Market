@@ -16,8 +16,8 @@ import PrivateRoute from './components/privateRoutes/PrivateRoute';
 import VerifiedRoute from './components/privateRoutes/VerifiedRoute';
 import AdminRoute from './components/privateRoutes/AdminRoutes';
 import Seo from './components/Seo/Seo';
+import { SITE_URL } from './config/site';
 
-const SITE_URL = 'https://kente-market.vercel.app';
 
 const homeJsonLd = [
   {
@@ -74,6 +74,8 @@ const HelpPage = lazy(() => import('./Pages/Help/HelpPage'));
 const VendorDirectory = lazy(() => import('./Pages/Storefront/VendorDirectory'));
 const VendorStorefront = lazy(() => import('./Pages/Storefront/VendorStorefront'));
 const KenteMuseum = lazy(() => import('./Pages/Museum/KenteMuseum'));
+const MuseumExhibitPage = lazy(() => import('./Pages/Museum/MuseumExhibitPage'));
+const TryOnGalleryPage = lazy(() => import('./Pages/TryOnGallery/TryOnGalleryPage'));
 const SuggestionsPage = lazy(() => import('./Pages/Suggestions/SuggestionsPage'));
 const MyMessages = lazy(() => import('./Pages/Messages/MyMessages'));
 const MyCertificates = lazy(() => import('./Pages/Certificates/MyCertificates'));
@@ -162,6 +164,8 @@ const App = () => {
               <Route path='/vendors' element={<VendorDirectory />} />
               <Route path='/store/:slug' element={<VendorStorefront />} />
               <Route path='/museum' element={<KenteMuseum />} />
+              <Route path='/museum/:slug' element={<MuseumExhibitPage />} />
+              <Route path='/tryon-gallery' element={<TryOnGalleryPage />} />
               <Route path='/kente-club' element={<KenteClubPage />} />
               <Route path='/kente-club/success' element={<KenteClubPage />} />
               <Route path='/suggestions' element={<SuggestionsPage />} />

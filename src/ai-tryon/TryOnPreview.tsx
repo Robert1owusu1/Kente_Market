@@ -6,6 +6,7 @@ import { toCartItem } from "../utils/cartItem";
 import { resolveImageUrl } from "../utils/imageUrl";
 import { pieceLengthLabel } from "../utils/yards";
 import type { Product } from "../types/domain";
+import ShareToGallery from "./ShareToGallery";
 import "./AiTryOnStyles.css";
 
 interface TryOnPreviewProps {
@@ -14,9 +15,11 @@ interface TryOnPreviewProps {
   /** The product that was tried on — every action below refers to it. */
   product: Product;
   onTryAgain: () => void;
+  /** The finished try-on job, so the customer can share it to the gallery. */
+  jobId?: string;
 }
 
-const TryOnPreview = ({ originalImage, resultImage, product, onTryAgain }: TryOnPreviewProps) => {
+const TryOnPreview = ({ originalImage, resultImage, product, onTryAgain, jobId }: TryOnPreviewProps) => {
   const { addToCart } = useCart();
   const navigate = useNavigate();
   const [compareMode, setCompareMode] = useState(false);
@@ -199,6 +202,8 @@ const TryOnPreview = ({ originalImage, resultImage, product, onTryAgain }: TryOn
           <FaDownload className="mr-2" /> Download
         </button>
       </div>
+
+      {jobId && <ShareToGallery jobId={jobId} />}
 
       <div className="m-4 p-3 rounded-xl bg-amber-50 dark:bg-amber-900/20 text-sm text-amber-800 dark:text-amber-200 flex gap-2">
         <FaInfoCircle className="mt-0.5 flex-shrink-0" />

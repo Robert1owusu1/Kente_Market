@@ -19,6 +19,8 @@ import { reconcileReferralWithdrawals } from '../Services/referralPayoutService.
 import { reconcileStaleRefundClaims, reconcileUnmatchedCharges } from '../Services/paymentReconciliationService.js';
 import { runScheduledJob } from './schedulerJob.js';
 import { sweepTryOnJobs } from '../Services/tryOn/tryOnJobService.js';
+import { sweepOrphanGalleryImages } from '../Services/tryOn/galleryService.js';
+import { resumeSendingCampaigns } from '../Services/marketingCampaignService.js';
 import { refreshExchangeRates, isFxAutoUpdateEnabled } from '../Services/exchangeRateService.js';
 import { frontendBaseUrl } from '../config/frontendOrigins.js';
 
@@ -238,6 +240,9 @@ const scheduleJobs = () => {
   run('scanWishlistPriceDrops', scanWishlistPriceDrops, HOUR);
   run('sendAbandonedCartEmails', sendAbandonedCartEmails, HOUR);
   run('expireFeaturedPlacements', expireFeaturedPlacements, HOUR);
+  run('sweepOrphanGalleryImages', sweepOrphanGalleryImages, HOUR);
+  // Resumes an email campaign interrupted by a restart (also runs at boot).
+  run('resumeSendingCampaigns', resumeSendingCampaigns, 15 * 60 * 1000);
   run('reconcileStoreCreditRefunds', reconcileStoreCreditRefunds, HOUR);
   run('evaluateGroupBuyCampaigns', evaluateGroupBuyCampaigns, HOUR);
   run('reconcileStuckTransfers', reconcileStuckTransfers, 30 * 60 * 1000);

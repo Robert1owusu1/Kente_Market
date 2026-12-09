@@ -105,8 +105,10 @@ export const emailEnabled = () => {
  * alerts, SLA escalations, vendor digests) must not break the business request
  * that triggered them when SMTP is misconfigured. In-app notifications remain
  * the primary channel; this is the delivery enhancement.
+ * @param {string} email @param {string} subject @param {string} html
+ * @param {{ headers?: Record<string, string> }} [options]
  */
-export const sendEmailSafely = async (email, subject, html) => {
+export const sendEmailSafely = async (email, subject, html, options = {}) => {
   if (!email || !subject || !html) return false;
   if (!emailEnabled()) {
  console.warn(`Email disabled/skipped for "${subject}" -> ${maskEmail(email)} (set EMAIL_USER/EMAIL_PASSWORD)`);
@@ -119,6 +121,8 @@ export const sendEmailSafely = async (email, subject, html) => {
       to: email,
       subject,
       html,
+      // Optional extra headers, e.g. List-Unsubscribe for marketing email.
+      ...(options.headers ? { headers: options.headers } : {}),
     });
  console.log(` Sent "${subject}" to ${maskEmail(email)}: ${info.messageId}`);
     return true;
