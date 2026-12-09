@@ -15,4 +15,4 @@ Disallow: /verify-email
 Disallow: /oauth/callback
 Disallow: /unsubscribe
 
-Sitemap: https://kente-market.vercel.app/sitemap.xml
+Sitemap: __SITE_URL__/sitemap.xml

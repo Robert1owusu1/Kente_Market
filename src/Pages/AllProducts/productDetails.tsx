@@ -2,8 +2,9 @@ import React, { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useCart } from "../../Context/CartContext";
 import { useGetProductsDetailsQuery } from "../../slices/productsApiSlice";
-import { FaShoppingCart, FaChevronLeft, FaStore, FaCheckCircle, FaMagic, FaEnvelope, FaExclamationTriangle, FaStar, FaTags, FaHeart, FaRegHeart } from "react-icons/fa";
+import { FaShoppingCart, FaChevronLeft, FaStore, FaCheckCircle, FaMagic, FaEnvelope, FaExclamationTriangle, FaStar, FaTags, FaHeart, FaRegHeart, FaMobileAlt } from "react-icons/fa";
 import ProductReviews from "../../components/reviews/ProductReviews";
+import ProductGalleryStrip from "../TryOnGallery/ProductGalleryStrip";
 import SocialShare from "../../components/SocialShare/SocialShare";
 import { resolveImageUrl } from "../../utils/imageUrl";
 import Seo from "../../components/Seo/Seo";
@@ -16,6 +17,7 @@ import tryOnService, { type TryOnEligibility } from "../../ai-tryon/api/tryOnSer
 import { useWishlistToggle } from "../../hooks/useWishlistToggle";
 import BulkQuoteButton from "./BulkQuoteButton";
 import GroupBuyProgress from "./GroupBuyProgress";
+import { siteUrl } from '../../config/site';
 
 const ProductDetails = () => {
   const { id: productId } = useParams();
@@ -109,7 +111,7 @@ const ProductDetails = () => {
           priceCurrency: 'GHS',
           price: String(product.price || 0),
           availability: 'https://schema.org/InStock',
-          url: `https://kente-market.vercel.app/product/${product.id}`,
+          url: siteUrl(`/product/${product.id}`),
         },
       }
     : undefined;
@@ -119,7 +121,7 @@ const ProductDetails = () => {
       <Seo
         title={`${product.title} | Bonwire Kente`}
         description={`${(product.description || product.title || '').slice(0, 160)} — Buy authentic Ghanaian Kente online.`}
-        url={`https://kente-market.vercel.app/product/${product.id}`}
+        url={siteUrl(`/product/${product.id}`)}
         image={resolveImageUrl(product.img)}
         type="product"
         jsonLd={productJsonLd}
@@ -348,6 +350,11 @@ const ProductDetails = () => {
             })()}
           </div>
 
+          <p className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300 mt-3">
+            <FaMobileAlt aria-hidden="true" className="text-green-600" />
+            Pay with Mobile Money (MTN, Telecel, AirtelTigo) or card at checkout.
+          </p>
+
           {!tryOnChecking && tryOn?.enabled && (
             <p className="text-xs text-gray-500 dark:text-gray-400 mt-2" id="tryon-help">
               {tryOn.eligible
@@ -377,6 +384,7 @@ const ProductDetails = () => {
 
       {/* Reusable review section */}
       <div className="mt-10">
+        <ProductGalleryStrip productId={Number(product.id)} />
         <ProductReviews productId={product.id} />
       </div>
     </div>

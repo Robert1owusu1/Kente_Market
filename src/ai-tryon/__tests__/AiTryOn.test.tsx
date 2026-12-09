@@ -49,6 +49,11 @@ vi.mock('../../slices/tryOnApiSlice', () => ({
   useGetTryOnStatusQuery: () => ({ data: { enabled: tryOnStatus.enabled }, isLoading: false }),
 }));
 vi.mock('../../Context/CartContext', () => ({ useCart: () => ({ addToCart }) }));
+// Gallery sharing has its own backend suite; here it must simply not break the result screen.
+const shareToGallery = vi.fn(() => ({ unwrap: () => Promise.resolve({}) }));
+vi.mock('../../slices/tryOnGalleryApiSlice', () => ({
+  useShareToGalleryMutation: () => [shareToGallery, { isLoading: false }],
+}));
 // Photo capture is covered by its own suites; here it just yields a photo.
 vi.mock('../ImageUpload', () => ({
   default: ({ onImageSelected }: { onImageSelected: (d: string) => void }) => (

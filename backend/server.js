@@ -81,6 +81,9 @@ import giftCardRoutes from './routes/giftCardRoutes.js'; // Gift cards + store c
 import featuredRoutes from './routes/featuredRoutes.js'; // Admin featured-listing config
 import wholesaleRoutes from './routes/wholesaleRoutes.js'; // B2B wholesale bulk quotes
 import { membershipRouter, adminMembershipRouter } from './routes/membershipRoutes.js'; // Kente Club
+import { museumRouter, adminMuseumRouter } from './routes/museumRoutes.js';
+import { tryOnGalleryRouter, adminTryOnGalleryRouter } from './routes/tryOnGalleryRoutes.js';
+import marketingRoutes from './routes/marketingRoutes.js';
 import shippingAdminRoutes from './routes/shippingAdminRoutes.js'; // Platform delivery fees + exchange rates
 import { referralRouter, adminReferralRouter } from './routes/referralRoutes.js';
 import adminPayoutRoutes from './routes/adminPayoutRoutes.js'; // Payout investigation + verify-only recovery
@@ -477,6 +480,11 @@ app.use('/api/admin/featured', featuredRoutes);
 app.use('/api/wholesale', wholesaleRoutes);
 app.use('/api/kente-club', membershipRouter);
 app.use('/api/admin/kente-club', adminMembershipRouter);
+app.use('/api/museum', museumRouter);
+app.use('/api/admin/museum', adminMuseumRouter);
+app.use('/api/tryon-gallery', tryOnGalleryRouter);
+app.use('/api/admin/tryon-gallery', adminTryOnGalleryRouter);
+app.use('/api/admin/marketing', marketingRoutes);
 app.use('/api/admin/shipping', shippingAdminRoutes);
 app.use('/api/admin/payouts', adminPayoutRoutes);
 app.use('/api/referrals', referralRouter);

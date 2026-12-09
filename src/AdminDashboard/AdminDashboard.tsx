@@ -2,7 +2,7 @@
 // DESCRIPTION: Enhanced Admin Dashboard with real data, analytics, and settings
 
 import React, { useState, useMemo, useEffect } from 'react';
-import { FaHome, FaBox, FaShoppingCart, FaUsers, FaChartLine, FaCog, FaStore, FaTag, FaPercent, FaUndo, FaStar, FaEnvelope, FaListUl, FaClipboardCheck, FaCoins, FaCertificate, FaBullhorn, FaInbox, FaLightbulb, FaClipboardList, FaChartPie, FaRecycle, FaMoneyCheckAlt, FaGift, FaTruck, FaWarehouse, FaMoneyBillWave } from 'react-icons/fa';
+import { FaHome, FaBox, FaShoppingCart, FaUsers, FaChartLine, FaCog, FaStore, FaTag, FaPercent, FaUndo, FaStar, FaEnvelope, FaListUl, FaClipboardCheck, FaCoins, FaCertificate, FaBullhorn, FaInbox, FaLightbulb, FaClipboardList, FaChartPie, FaRecycle, FaMoneyCheckAlt, FaGift, FaTruck, FaWarehouse, FaMoneyBillWave, FaLandmark, FaImages } from 'react-icons/fa';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, BarChart, Bar, PieChart, Pie, Cell, AreaChart, Area } from 'recharts';
 import ProductsPage from '../Pages/adminDashboardPages/products/ProductsPage';
 import OrdersPage from '../Pages/adminDashboardPages/Orders/OrdersPage';
@@ -30,6 +30,9 @@ import HubAdminPage from '../Pages/adminDashboardPages/Hub/HubAdminPage';
 import PlatformEarningsPage from '../Pages/adminDashboardPages/Earnings/PlatformEarningsPage';
 import PlansPage from '../Pages/adminDashboardPages/Plans/PlansPage';
 import KenteClubAdminPage from '../Pages/adminDashboardPages/KenteClub/KenteClubAdminPage';
+import MuseumAdminPage from '../Pages/adminDashboardPages/Museum/MuseumAdminPage';
+import TryOnGalleryAdminPage from '../Pages/adminDashboardPages/TryOnGallery/TryOnGalleryAdminPage';
+import MarketingPage from '../Pages/adminDashboardPages/Marketing/MarketingPage';
 import { useGetAllOrdersQuery } from '../slices/ordersApiSlice';
 import { useGetSettingsQuery, useUpdateSettingsMutation } from '../slices/settingsApiSlice';
 import { formatCurrency } from '../utils/formatCurrency';
@@ -179,6 +182,9 @@ const AdminDashboard = () => {
     { id: 'referrals', name: 'Referrals', icon: FaGift },
     { id: 'certificates', name: 'Certificates', icon: FaCertificate },
     { id: 'customers', name: 'Customers', icon: FaUsers },
+    { id: 'marketing', name: 'Marketing', icon: FaBullhorn },
+    { id: 'museum', name: 'Kente Museum', icon: FaLandmark },
+    { id: 'tryonGallery', name: 'Try-On Gallery', icon: FaImages },
     { id: 'promotions', name: 'Promotions', icon: FaTag },
     { id: 'coupons', name: 'Coupons', icon: FaPercent },
     { id: 'reviews', name: 'Reviews', icon: FaStar },
@@ -605,6 +611,12 @@ const AdminDashboard = () => {
         return <PlansPage />;
       case 'kenteClub':
         return <KenteClubAdminPage />;
+      case 'marketing':
+        return <MarketingPage />;
+      case 'museum':
+        return <MuseumAdminPage />;
+      case 'tryonGallery':
+        return <TryOnGalleryAdminPage />;
       case 'earnings':
         return <PlatformEarningsPage />;
       case 'shipping':

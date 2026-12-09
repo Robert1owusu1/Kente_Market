@@ -1,13 +1,9 @@
 name: keep-alive
 
 on:
-  schedule:
-    # Every 6 hours — Render's free tier sleeps after ~15 min of inactivity,
-    # so pinging the health endpoint keeps the API warm and avoids
-    # multi-second cold starts (which show up as slow FCP/LCP and console
-    # errors in Lighthouse). Kept to a low burn rate (4 runs/day instead of
-    # 120).
-    - cron: '0 */6 * * *'
+  # SCHEDULE DISABLED (2026-12-09): the hosted services this targets were
+  # deleted and every scheduled run failed. Re-add the `schedule:` block once
+  # the app is deployed again; until then it only runs when started manually.
   workflow_dispatch:
 
 permissions:

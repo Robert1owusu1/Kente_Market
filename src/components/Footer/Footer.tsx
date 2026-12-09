@@ -43,6 +43,7 @@ const ExploreLinks = [
   { title: "Our Story", link: "/aboutus" },
   { title: "Vendor Directory", link: "/vendors" },
   { title: "Kente Museum", link: "/museum" },
+  { title: "Try-On Gallery", link: "/tryon-gallery" },
   { title: "Gift Cards", link: "/gift-cards" },
   { title: "Kente Club", link: "/kente-club" },
   { title: "Customer Reviews", link: "/reviews" },

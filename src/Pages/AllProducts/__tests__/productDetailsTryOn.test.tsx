@@ -19,6 +19,7 @@ vi.mock('react-redux', () => ({ useSelector: () => null }));
 const wishlistToggle = vi.hoisted(() => vi.fn());
 vi.mock('../../../hooks/useWishlistToggle', () => ({ useWishlistToggle: () => ({ isSaved: () => false, toggle: wishlistToggle }) }));
 vi.mock('../../../components/reviews/ProductReviews', () => ({ default: () => null }));
+vi.mock('../../TryOnGallery/ProductGalleryStrip', () => ({ default: () => null }));
 vi.mock('../../../components/SocialShare/SocialShare', () => ({ default: () => null }));
 vi.mock('../../../components/Seo/Seo', () => ({ default: () => null }));
 vi.mock('../../../components/Messages/AskModal', () => ({ default: () => null }));

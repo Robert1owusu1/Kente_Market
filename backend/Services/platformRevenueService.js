@@ -4,7 +4,8 @@
 //   platform (owner + partners) keeps. Two independent streams:
 //     1. Platform-product income — `platform_revenue` rows (source
 //        'platform_product' net of 'refund'); platform-owned products
-//        (vendorId IS NULL) keep 100%, booked at payment.
+//        (vendorId IS NULL) keep 100%, booked at payment. Also featured
+//        listings, Kente Club memberships and vendor plan fees.
 //     2. Marketplace commission — `escrow_allocations.platformFee`, the
 //        platform's cut of vendor sales. Booked once the order is paid
 //        (status leaves 'pending'/'failed'); still-held vs released is
@@ -63,7 +64,8 @@ const getSummary = async ({ from, to }, executor = pool) => {
        COALESCE(SUM(CASE WHEN source = 'refund' THEN -amount END), 0) AS refunds,
        COALESCE(SUM(CASE WHEN source IN ('platform_product','refund') THEN amount END), 0) AS net,
        COALESCE(SUM(CASE WHEN source = 'featured' THEN amount END), 0) AS featured,
-       COALESCE(SUM(CASE WHEN source = 'membership' THEN amount END), 0) AS membership
+       COALESCE(SUM(CASE WHEN source = 'membership' THEN amount END), 0) AS membership,
+       COALESCE(SUM(CASE WHEN source = 'vendor_plan' THEN amount END), 0) AS vendorPlan
      FROM platform_revenue
      WHERE created_at BETWEEN ? AND ?`,
     [lo, hiExclusive]
@@ -83,6 +85,9 @@ const getSummary = async ({ from, to }, executor = pool) => {
   const platformProductNet = round2(Number(pp.net));
   const featuredNet = round2(Number(pp.featured));
   const membershipNet = round2(Number(pp.membership));
+  const vendorPlanNet = round2(Number(pp.vendorPlan));
+  // Immediate (non-escrow) income streams.
+  const immediate = round2(platformProductNet + featuredNet + membershipNet + vendorPlanNet);
   const commissionBooked = round2(Number(comm.booked));
   const commissionReleased = round2(Number(comm.released));
   const commissionHeld = round2(Number(comm.held));
@@ -93,13 +98,14 @@ const getSummary = async ({ from, to }, executor = pool) => {
     platformProductNet,
     featuredNet,
     membershipNet,
+    vendorPlanNet,
     commissionBooked,
     commissionReleased,
     commissionHeld,
-    // Total platform earnings = product net + featured + membership + commission.
-    totalBooked: round2(platformProductNet + featuredNet + membershipNet + commissionBooked),
-    // Realised = immediate income (product/featured/membership) + released commission.
-    totalReleased: round2(platformProductNet + featuredNet + membershipNet + commissionReleased),
+    // Total platform earnings = product net + featured + membership + vendor plans + commission.
+    totalBooked: round2(immediate + commissionBooked),
+    // Realised = immediate income (product/featured/membership/vendor plans) + released commission.
+    totalReleased: round2(immediate + commissionReleased),
   };
 };
 
@@ -154,15 +160,42 @@ const getDailySeries = async ({ from, to }, executor = pool) => {
 };
 
 /**
+ * Money the platform holds that is OWED to customers, as of now (not windowed):
+ * gift cards sold but not yet redeemed, plus store credit sitting in customer
+ * wallets. Gift-card sales are deliberately not booked as revenue (revenue is
+ * booked when the credit pays for an order), so this is the other side of that
+ * ledger: cash received that must still be honoured.
+ * @param {{ query: Function }} [executor]
+ */
+const getCustomerLiabilities = async (executor = pool) => {
+  const [[gc]] = /** @type {any} */ (await executor.query(
+    `SELECT COALESCE(SUM(balance), 0) AS amt, COUNT(*) AS n FROM gift_cards WHERE status = 'active'`
+  ));
+  const [[sc]] = /** @type {any} */ (await executor.query(
+    `SELECT COALESCE(SUM(balance), 0) AS amt, COUNT(*) AS n FROM store_credit_wallets WHERE balance > 0`
+  ));
+  const giftCardsUnredeemed = round2(Number(gc.amt));
+  const storeCreditOutstanding = round2(Number(sc.amt));
+  return {
+    giftCardsUnredeemed,
+    giftCardsUnredeemedCount: Number(gc.n),
+    storeCreditOutstanding,
+    storeCreditWallets: Number(sc.n),
+    total: round2(giftCardsUnredeemed + storeCreditOutstanding),
+  };
+};
+
+/**
  * Full platform-earnings report for the admin dashboard.
  * @param {{ from?: string, to?: string }} [opts]
  * @param {{ query: Function }} [executor] pool or a transaction connection (tests)
  */
 export const getPlatformRevenueReport = async (opts = {}, executor = pool) => {
   const range = normalizeRange(opts);
-  const [summary, series] = await Promise.all([
+  const [summary, series, liabilities] = await Promise.all([
     getSummary(range, executor),
     getDailySeries(range, executor),
+    getCustomerLiabilities(executor),
   ]);
-  return { period: range, currency: 'GHS', summary, series };
+  return { period: range, currency: 'GHS', summary, series, liabilities };
 };

@@ -24,6 +24,7 @@ import { processSubscriptionWebhook } from '../Services/vendorSubscriptionServic
 import { processGiftCardWebhook } from '../Services/giftCardService.js';
 import { processFeaturedWebhook } from '../Services/featuredListingService.js';
 import { processMembershipWebhook } from '../Services/membershipService.js';
+import { invoiceKey, isSubscriptionRenewalCharge } from '../Services/subscriptionRevenueService.js';
 
 // Provider evidence carried by a signed transfer webhook: amount in pesewas and
 // currency. Settlement refuses to book a transfer whose evidence differs from
@@ -436,6 +437,17 @@ router.post('/paystack-webhook', webhookLimiter, async (req, res) => {
             return res.status(200).send('Membership charge processed');
           }
 
+          // Recurring renewal charge for one of our plans (Paystack's own
+          // reference, so it matches no order). Acknowledge it: the paired
+          // invoice.update carries the renewal and books its revenue. Without
+          // this, every renewal ran the order retry loop and answered 500,
+          // so Paystack kept redelivering a charge no order could ever claim.
+          if (await isSubscriptionRenewalCharge(event.data)) {
+            await completeWebhook(event.event, reference);
+            claimedWebhook = null;
+            return res.status(200).send('Subscription renewal charge acknowledged');
+          }
+
           // Retry loop: the POST /api/orders may not have completed yet when
           // this webhook fires. We retry up to 5 times with increasing delays
           // to wait for the order row (and its escrow allocations) to exist.
@@ -814,11 +826,18 @@ case 'transfer.success': {
       case 'invoice.create':
       case 'invoice.update':
       case 'invoice.payment_failed': {
-        const subRef =
-          event.data?.subscription_code ||
-          event.data?.subscription?.subscription_code ||
-          event.data?.invoice_code ||
-          event.data?.id;
+        // Dedupe key. invoice.* events recur every billing period under the SAME
+        // subscription code, so keying them by subscription code made every
+        // renewal after the first a "duplicate" (month-2 payment ignored, a
+        // past_due vendor stayed locked after paying). Key invoices by the
+        // invoice itself, plus its status: a failed attempt and the later
+        // successful retry of one invoice are both processed. subscription.*
+        // events happen once per subscription, so the subscription code is right.
+        const isInvoice = event.event.startsWith('invoice.');
+        const subRef = isInvoice
+          ? invoiceKey(event.data) &&
+            `${invoiceKey(event.data)}:${event.data?.status || (event.data?.paid ? 'paid' : 'unpaid')}`
+          : event.data?.subscription_code || event.data?.subscription?.subscription_code;
         if (!subRef) { console.log(`Subscription event without a code: ${event.event}`); break; }
         const claimRef = `${event.event}:${subRef}`.slice(0, 255);
         if (!(await claimWebhook(event.event, claimRef, JSON.stringify(event.data || null)))) {

@@ -295,6 +295,7 @@ const ProductTryOn = ({ productId }: ProductTryOnProps) => {
           resultImage={phase.imageUrl}
           product={product as Product}
           onTryAgain={handleTryAgain}
+          jobId={phase.job.jobId}
         />
       </div>
     );

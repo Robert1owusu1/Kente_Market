@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { FaStore, FaStar, FaMapMarkerAlt, FaSpinner, FaBoxOpen, FaAward, FaMedal } from 'react-icons/fa';
 import { useGetVendorDirectoryQuery } from '../../slices/marketplaceApiSlice';
 import Seo from '../../components/Seo/Seo';
+import { OG_COVER } from '../../config/site';
 
 interface VendorView {
   id?: number | string;
@@ -60,7 +61,7 @@ const VendorDirectory = () => {
       <Seo
         title="Browse Kente Vendors & Weavers in Ghana | Bonwire Kente"
         description="Find verified Kente weavers, cloth sellers and fashion artisans across Ghana. Browse their stores, reviews and collections."
-        image="https://kente-market.vercel.app/og-cover.png"
+        image={OG_COVER}
       />
     <div className="min-h-[60vh] bg-gray-50 dark:bg-gray-900 py-12">
       <div className="container mx-auto px-4">

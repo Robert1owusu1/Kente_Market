@@ -30,6 +30,7 @@ const REF = `VSUB_test_${TS}`;
 
 after(async () => {
   if (!dbAvailable) return;
+  await pool.query('DELETE FROM platform_revenue WHERE revenueRef = ?', [`vendor_plan:start:${REF}`]).catch(() => {});
   if (fx.subId) await pool.query('DELETE FROM vendor_subscriptions WHERE id = ?', [fx.subId]).catch(() => {});
   if (fx.vendorId) await pool.query('DELETE FROM vendors WHERE id = ?', [fx.vendorId]).catch(() => {});
   if (fx.userId) await pool.query('DELETE FROM users WHERE id = ?', [fx.userId]).catch(() => {});
@@ -77,6 +78,15 @@ describe('vendor subscription lifecycle (webhooks)', { skip: !dbAvailable }, () 
     const vendor = await Vendor.findByUserId(fx.userId);
     assert.equal(vendor.planId, fx.planId);
     assert.equal(Number(vendor.platformFeeRate), 0.08); // plan commission applied
+
+    // The plan fee is platform revenue, booked once.
+    const [[rev]] = await pool.query(
+      `SELECT COUNT(*) AS n, SUM(amount) AS amt, MAX(source) AS src FROM platform_revenue WHERE revenueRef = ?`,
+      [`vendor_plan:start:${REF}`]
+    );
+    assert.equal(Number(rev.n), 1);
+    assert.equal(Number(rev.amt), 120);
+    assert.equal(rev.src, 'vendor_plan');
   });
 
   test('an unrelated order charge is not handled here', async () => {

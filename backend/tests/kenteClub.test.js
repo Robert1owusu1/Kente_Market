@@ -24,7 +24,7 @@ const PRICE = 50;
 
 after(async () => {
   if (!dbAvailable) return;
-  await pool.query(`DELETE FROM platform_revenue WHERE source='membership' AND orderId IS NULL AND amount = ?`, [PRICE]).catch(() => {});
+  await pool.query(`DELETE FROM platform_revenue WHERE revenueRef = ?`, [`membership:start:${REF}`]).catch(() => {});
   if (fx.membershipId) await pool.query('DELETE FROM memberships WHERE id = ?', [fx.membershipId]).catch(() => {});
   if (fx.planId) await pool.query('DELETE FROM membership_plans WHERE id = ?', [fx.planId]).catch(() => {});
   if (fx.userId) await pool.query('DELETE FROM users WHERE id = ?', [fx.userId]).catch(() => {});
@@ -47,8 +47,9 @@ describe('Kente Club membership lifecycle', { skip: !dbAvailable }, () => {
     const m = await Membership.findById(fx.membershipId);
     assert.equal(m.status, 'active');
     assert.equal(await getActiveMembershipDiscountPercent(fx.userId), 10);
-    const [[rev]] = await pool.query(`SELECT COUNT(*) AS n FROM platform_revenue WHERE source='membership' AND amount = ? AND orderId IS NULL`, [PRICE]);
-    assert.ok(rev.n >= 1, 'membership revenue booked');
+    const [[rev]] = await pool.query(`SELECT COUNT(*) AS n, SUM(amount) AS amt FROM platform_revenue WHERE revenueRef = ?`, [`membership:start:${REF}`]);
+    assert.equal(Number(rev.n), 1, 'membership revenue booked exactly once');
+    assert.equal(Number(rev.amt), PRICE);
   });
 
   test('an unrelated charge is not handled', async () => {

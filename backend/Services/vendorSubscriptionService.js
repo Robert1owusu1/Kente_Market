@@ -7,6 +7,8 @@
 //   - activateSubscription: on first successful charge, unlock the vendor:
 //     status=active, set vendors.planId + vendors.platformFeeRate (the plan's
 //     commission) so the plan's economics take effect.
+//   - Plan fees are 100% platform revenue (platform_revenue source
+//     'vendor_plan'), booked once per payment via bookSubscriptionRevenue.
 //   - processSubscriptionWebhook: drive the lifecycle from Paystack events
 //     (activate, renew, past_due, cancel). Idempotent — safe to replay.
 import crypto from 'crypto';
@@ -14,6 +16,7 @@ import paystack from './paystackservices.js';
 import Vendor from '../models/vendorModel.js';
 import Plan from '../models/planModel.js';
 import VendorSubscription from '../models/vendorSubscriptionModel.js';
+import { bookSubscriptionRevenue, invoiceKey, invoiceAmount } from './subscriptionRevenueService.js';
 
 /** MySQL DATETIME string (Date objects get JSON-stringified by generic updates).
  * @param {string|number|Date|null|undefined} d */
@@ -99,6 +102,13 @@ export const activateSubscription = async (sub, info = {}) => {
       platformFeeRate: sub.commissionRateAtSubscribe,
     });
   }
+
+  // The first plan fee is platform revenue, keyed by our start reference.
+  await bookSubscriptionRevenue({
+    source: 'vendor_plan',
+    revenueRef: `vendor_plan:start:${sub.startReference || sub.id}`,
+    amount: Number(sub.priceAtSubscribe),
+  });
 };
 
 /** Cancel the vendor's current subscription (at Paystack + locally).
@@ -173,6 +183,14 @@ export const processSubscriptionWebhook = async ({ event, data }) => {
         status: 'active',
         lastPaymentAt: toSql(data?.paid_at || new Date()),
         ...(data?.subscription?.next_payment_date ? { nextPaymentAt: toSql(data.subscription.next_payment_date) } : {}),
+      });
+      // Renewal fee, once per invoice (dedupes invoice.create + invoice.update
+      // for the same paid invoice, and redeliveries).
+      const key = invoiceKey(data);
+      await bookSubscriptionRevenue({
+        source: 'vendor_plan',
+        revenueRef: key ? `vendor_plan:invoice:${key}` : null,
+        amount: invoiceAmount(data, sub.priceAtSubscribe),
       });
       return { handled: true, action: 'renewed' };
     }
