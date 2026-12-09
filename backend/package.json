@@ -48,7 +48,7 @@
     "multer": "^2.5.0",
     "mysql2": "^3.15.0",
     "node-cache": "^5.1.2",
-    "nodemailer": "^10.0.13",
+    "nodemailer": "^10.6.5",
     "passport": "^0.7.0",
     "passport-facebook": "^3.0.0",
     "passport-google-oauth20": "^2.0.0",

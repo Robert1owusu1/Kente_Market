@@ -3,6 +3,7 @@ import Team1 from "../../assets/images/heropage1.jpg"
 import Team2 from "../../assets/images/heropage3.jpeg"
 import Team3 from "../../assets/images/image1.webp";
 import Seo from "../../components/Seo/Seo";
+import { OG_COVER } from '../../config/site';
 
 const AboutUs = () => {
   return (
@@ -10,7 +11,7 @@ const AboutUs = () => {
       <Seo
         title="About Us - The Story of Bonwire Kente | Bonwire Kente"
         description="Learn about Bonwire — the birthplace of Kente weaving — and how our marketplace connects you directly with Ghana's master weavers."
-        image="https://kente-market.vercel.app/og-cover.png"
+        image={OG_COVER}
       />
     <div className="bg-gray-50 dark:bg-gray-900 text-gray-800 dark:text-gray-200">
       {/* Hero Section */}

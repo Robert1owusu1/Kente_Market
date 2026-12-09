@@ -45,3 +45,11 @@ src/assets/images/images.jpeg
 # Generated Hyperframes/brag output — not part of this project
 brag-output/
 brag-output-*/
+
+# Business documents (pitch decks, plans) and Office lock files — kept out of
+# the code repo. Store them in Drive/Docs instead.
+*.pptx
+*.docx
+*.xlsx
+.~*
+~$*

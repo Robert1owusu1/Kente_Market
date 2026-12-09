@@ -7,6 +7,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import LegalDocument from "../../components/legal/LegalDocument";
 import { termsOfService } from "../../components/legal/legalContent";
 import Seo from "../../components/Seo/Seo";
+import { OG_COVER } from '../../config/site';
 
 // Sanitize the "from" query param — only in-app absolute paths are allowed, so
 // an attacker cannot turn /terms?from=https://evil.com into an open redirect.
@@ -31,7 +32,7 @@ const TermsOfService = () => {
       <Seo
         title="Terms of Service | Bonwire Kente"
         description="Terms and conditions for using the Bonwire Kente Marketplace — ordering, payment, escrow and returns."
-        image="https://kente-market.vercel.app/og-cover.png"
+        image={OG_COVER}
       />
     <LegalDocument
       {...termsOfService}

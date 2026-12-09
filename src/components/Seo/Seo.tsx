@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { OG_COVER } from '../../config/site';
 
 interface SeoProps {
   title: string;
@@ -16,7 +17,7 @@ const SITE_NAME = 'Bonwire Kente Marketplace';
 const DEFAULT_TITLE = 'Bonwire Kente - Authentic Ghanaian Kente Cloth';
 const DEFAULT_DESCRIPTION =
   'Buy authentic Ghanaian Kente cloth, fabrics and custom-printed products online.';
-const DEFAULT_IMAGE = 'https://kente-market.vercel.app/og-cover.png';
+const DEFAULT_IMAGE = OG_COVER;
 
 const upsertMeta = (attr: 'name' | 'property', key: string, content: string) => {
   const selector = attr === 'name' ? `meta[name="${key}"]` : `meta[property="${key}"]`;

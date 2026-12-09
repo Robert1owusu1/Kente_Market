@@ -15,6 +15,7 @@ import {
 } from "react-icons/fa";
 import { Link } from "react-router-dom";
 import Seo from "../../components/Seo/Seo";
+import { OG_COVER } from '../../config/site';
 
 const faqs: FaqCategory[] = [
   {
@@ -160,7 +161,7 @@ const HelpPage = () => {
       <Seo
         title="Help Center & FAQs | Bonwire Kente"
         description="Find answers about ordering authentic Kente cloth, delivery, pickup stations, payments and returns on Bonwire Kente Marketplace."
-        image="https://kente-market.vercel.app/og-cover.png"
+        image={OG_COVER}
       />
     <div className="min-h-screen bg-gradient-to-br from-gray-900 via-black to-gray-800 py-12 px-4 sm:px-6">
       <div className="max-w-5xl mx-auto">

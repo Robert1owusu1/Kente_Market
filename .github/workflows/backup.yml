@@ -5,8 +5,9 @@
 name: Daily DB Backup
 
 on:
-  schedule:
-    - cron: '0 2 * * *'  # 02:00 UTC daily
+  # SCHEDULE DISABLED (2026-12-09): the hosted services this targets were
+  # deleted and every scheduled run failed. Re-add the `schedule:` block once
+  # the app is deployed again; until then it only runs when started manually.
   workflow_dispatch:      # manual trigger
 
 permissions:
