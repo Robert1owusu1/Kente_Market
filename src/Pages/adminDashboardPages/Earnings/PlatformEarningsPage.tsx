@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react';
 import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
 } from 'recharts';
-import { FaSpinner, FaCoins, FaBoxOpen, FaHandHoldingUsd, FaStar, FaCrown } from 'react-icons/fa';
+import { FaSpinner, FaCoins, FaBoxOpen, FaHandHoldingUsd, FaStar, FaCrown, FaStore } from 'react-icons/fa';
 import { useGetPlatformRevenueQuery } from '../../../slices/platformRevenueApiSlice';
 import { formatCurrency } from '../../../utils/formatCurrency';
 
@@ -133,7 +133,36 @@ const PlatformEarningsPage = () => {
               value={money(s?.membershipNet)}
               sub="Membership fees"
             />
+            <SummaryCard
+              icon={<FaStore />} tone="emerald"
+              label="Vendor plans"
+              value={money(s?.vendorPlanNet)}
+              sub="Plan subscription fees"
+            />
           </div>
+
+          {/* Owed to customers — cash held that must still be honoured */}
+          {data?.liabilities && (
+            <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-4 border-l-4 border-amber-400">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="font-semibold text-gray-900 dark:text-white">Owed to customers (as of now)</h2>
+                <span className="text-lg font-bold text-gray-900 dark:text-white">{money(data.liabilities.total)}</span>
+              </div>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                Gift-card sales are not counted as earnings until the credit is spent on an order. Until then this money is owed to customers.
+              </p>
+              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3 text-sm">
+                <div className="flex justify-between gap-2 rounded-lg bg-gray-50 dark:bg-gray-700/50 px-3 py-2">
+                  <dt className="text-gray-600 dark:text-gray-300">Unredeemed gift cards ({data.liabilities.giftCardsUnredeemedCount})</dt>
+                  <dd className="font-medium text-gray-900 dark:text-white">{money(data.liabilities.giftCardsUnredeemed)}</dd>
+                </div>
+                <div className="flex justify-between gap-2 rounded-lg bg-gray-50 dark:bg-gray-700/50 px-3 py-2">
+                  <dt className="text-gray-600 dark:text-gray-300">Store credit in wallets ({data.liabilities.storeCreditWallets})</dt>
+                  <dd className="font-medium text-gray-900 dark:text-white">{money(data.liabilities.storeCreditOutstanding)}</dd>
+                </div>
+              </dl>
+            </div>
+          )}
 
           {/* Daily chart */}
           <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-4">

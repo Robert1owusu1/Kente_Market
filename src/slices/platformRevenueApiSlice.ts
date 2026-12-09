@@ -7,6 +7,7 @@ export interface PlatformRevenueSummary {
   platformProductNet: number;
   featuredNet: number;
   membershipNet: number;
+  vendorPlanNet: number;
   commissionBooked: number;
   commissionReleased: number;
   commissionHeld: number;
@@ -21,11 +22,21 @@ export interface PlatformRevenuePoint {
   total: number;
 }
 
+/** Money owed to customers right now (not limited to the date window). */
+export interface CustomerLiabilities {
+  giftCardsUnredeemed: number;
+  giftCardsUnredeemedCount: number;
+  storeCreditOutstanding: number;
+  storeCreditWallets: number;
+  total: number;
+}
+
 export interface PlatformRevenueReport {
   period: { from: string; to: string };
   currency: string;
   summary: PlatformRevenueSummary;
   series: PlatformRevenuePoint[];
+  liabilities?: CustomerLiabilities;
 }
 
 export const platformRevenueApiSlice = apiSlice.injectEndpoints({

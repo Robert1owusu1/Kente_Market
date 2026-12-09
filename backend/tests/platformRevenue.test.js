@@ -43,8 +43,36 @@ try {
 }
 
 after(async () => { if (pool) await pool.end().catch(() => {}); });
+const round = (n) => Math.round(n * 100) / 100;
 
 describe('platform revenue aggregation (rolled-back transaction)', { skip: !dbAvailable }, () => {
+  test('reports money owed to customers: unredeemed gift cards + store credit', async () => {
+    const conn = await pool.getConnection();
+    try {
+      await conn.beginTransaction();
+      const before = (await getPlatformRevenueReport({}, conn)).liabilities;
+      const [[u]] = await conn.query(`SELECT id FROM users LIMIT 1`);
+      if (!u) return;
+      const tag = `LIAB_${Date.now()}`;
+      await conn.query(
+        `INSERT INTO gift_cards (code, initialAmount, balance, status, purchaseReference, issuedAt)
+         VALUES (?, 200, 200, 'active', ?, NOW()), (?, 75, 0, 'redeemed', ?, NOW()), (NULL, 999, 999, 'pending_payment', ?, NULL)`,
+        [`${tag}A`, `${tag}a`, `${tag}B`, `${tag}b`, `${tag}c`]);
+      // Store credit: add 40 to an existing or new wallet for this user.
+      await conn.query(
+        `INSERT INTO store_credit_wallets (userId, balance, totalReceived) VALUES (?, 40, 40)
+         ON DUPLICATE KEY UPDATE balance = balance + 40`, [u.id]);
+      const after = (await getPlatformRevenueReport({}, conn)).liabilities;
+      // Only the ACTIVE card counts (redeemed already moved to a wallet; unpaid never sold).
+      assert.equal(round(after.giftCardsUnredeemed - before.giftCardsUnredeemed), 200);
+      assert.equal(round(after.storeCreditOutstanding - before.storeCreditOutstanding), 40);
+      assert.equal(round(after.total - before.total), 240);
+    } finally {
+      await conn.rollback();
+      conn.release();
+    }
+  });
+
   test('sums platform-product net + commission; splits held vs released', async () => {
     const conn = await pool.getConnection();
     try {
@@ -59,6 +87,14 @@ describe('platform revenue aggregation (rolled-back transaction)', { skip: !dbAv
       await conn.query(
         `INSERT INTO platform_revenue (orderId, amount, grossAmount, discountAmount, source, created_at)
          VALUES (NULL, -120, -120, 0, 'refund', ?)`, [ts]);
+
+      // Recurring income: Kente Club 50 + vendor plan 70 (orderId-less rows).
+      await conn.query(
+        `INSERT INTO platform_revenue (orderId, amount, grossAmount, discountAmount, source, created_at)
+         VALUES (NULL, 50, 50, 0, 'membership', ?)`, [ts]);
+      await conn.query(
+        `INSERT INTO platform_revenue (orderId, amount, grossAmount, discountAmount, source, created_at)
+         VALUES (NULL, 70, 70, 0, 'vendor_plan', ?)`, [ts]);
 
       // Commission: use an order that has no existing allocations so the unique
       // (orderId, vendorId, allocationType) key is free. Skip if none/empty DB.
@@ -87,15 +123,17 @@ describe('platform revenue aggregation (rolled-back transaction)', { skip: !dbAv
       assert.equal(summary.commissionBooked, expectBooked);
       assert.equal(summary.commissionReleased, expectReleased);
       assert.equal(summary.commissionHeld, expectHeld);
-      assert.equal(summary.totalBooked, 380 + expectBooked);
-      assert.equal(summary.totalReleased, 380 + expectReleased);
+      assert.equal(summary.membershipNet, 50);
+      assert.equal(summary.vendorPlanNet, 70, 'vendor plan fees are platform earnings');
+      assert.equal(summary.totalBooked, 380 + 50 + 70 + expectBooked);
+      assert.equal(summary.totalReleased, 380 + 50 + 70 + expectReleased);
 
       // One active day, totals consistent.
       assert.equal(series.length, 1);
       assert.equal(series[0].date, '2000-06-15');
-      assert.equal(series[0].platformProduct, 380);
+      assert.equal(series[0].platformProduct, 380 + 50 + 70);
       assert.equal(series[0].commission, expectBooked);
-      assert.equal(series[0].total, 380 + expectBooked);
+      assert.equal(series[0].total, 380 + 50 + 70 + expectBooked);
     } finally {
       await conn.rollback();
       conn.release();
